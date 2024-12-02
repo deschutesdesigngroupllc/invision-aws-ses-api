@@ -2,137 +2,78 @@
 
 namespace IPS\awsses\Complaint;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
+use DateInterval;
+use DateMalformedIntervalStringException;
+use IPS\awsses\sources\Enums\Action;
+use IPS\DateTime;
+use IPS\Db;
+use IPS\Member;
+use IPS\Node\Model;
+
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
 }
 
-use Aws\Result;
-
-class _Log extends \IPS\Node\Model
+/**
+ * @property int $id
+ * @property string $date
+ * @property int $member_id
+ * @property string $email
+ * @property string $action
+ */
+class Log extends Model
 {
-    /**
-     * [ActiveRecord] Multiton Store
-     *
-     * @var string
-     */
-    protected static $multitons;
+    protected static array $multitons;
 
-    /**
-     * [ActiveRecord] Database Table
-     *
-     * @var string
-     */
-    public static $databaseTable = 'awsses_complaint_logs';
+    public static ?string $databaseTable = 'awsses_complaint_logs';
 
-    /**
-     * [ActiveRecord] Database Prefix
-     *
-     * @var string
-     */
-    public static $databaseColumnId = 'id';
+    public static string $databaseColumnId = 'id';
 
-    /**
-     * [Node] Order Database Column
-     *
-     * @var string
-     */
-    public static $databaseColumnOrder = 'date';
+    public static ?string $databaseColumnOrder = 'date';
 
-    /**
-     * [Node] Node Title
-     *
-     * @var string
-     */
-    public static $nodeTitle = 'Complaint Logs';
+    public static string $nodeTitle = 'Complaint Logs';
 
-    /**
-     * [Node] Node Modal View
-     *
-     * @var bool
-     */
-    public static $modalForms = false;
+    public static bool $modalForms = false;
 
-    /**
-     * [Node] Node ACP Restrictions
-     *
-     * @var array
-     */
-    protected static $restrictions = [
+    protected static ?array $restrictions = [
         'app' => 'awsses',
         'module' => 'system',
         'prefix' => 'logs_',
     ];
 
-    /**
-     * [Node] Node Permission Language Prefix
-     *
-     * @var string
-     */
-    public static $permissionLangPrefix = 'perm_log_';
+    public static string $permissionLangPrefix = 'perm_log_';
 
-    /**
-     * [Node] Node Permission App
-     *
-     * @var string
-     */
-    public static $permApp = 'awsses';
+    public static ?string $permApp = 'awsses';
 
-    /**
-     * [Node] Node Permission Type
-     *
-     * @var string
-     */
-    public static $permType = 'complaint_log';
+    public static ?string $permType = 'complaint_log';
 
-    /**
-     * [Node] Node Permission Map
-     *
-     * @var array
-     */
-    public static $permissionMap = [
+    public static array $permissionMap = [
         'view' => 'view',
     ];
 
-    /**
-     * Log a Complaint Email
-     *
-     * @param  Result  $result
-     * @param  $to
-     * @param  null  $fromName
-     * @param  null  $fromEmail
-     * @param  null  $subject
-     * @return null
-     */
-    public static function log($member, $email, $action)
+    public static function log(string $email, Action $action, ?Member $member = null): static
     {
-        // Create our new log
         $log = new static;
+
+        return $log;
         $log->date = time();
-        $log->member_id = $member instanceof \IPS\Member ? $member->member_id : null;
+        $log->member_id = $member->member_id ?? null;
         $log->email = $email;
-        $log->action = $action;
+        $log->action = $action->value;
         $log->save();
+
+        return $log;
     }
 
     /**
-     * Prune logs
-     *
-     * @param  int  $days  Older than (days) to prune
-     * @return void
+     * @throws DateMalformedIntervalStringException
      */
-    public static function pruneLogs($days)
+    public static function pruneLogs($days): void
     {
-        // Select from the database where date is greater than
-        \IPS\Db::i()->delete(static::$databaseTable, [
+        Db::i()->delete(static::$databaseTable, [
             'date<?',
-            \IPS\DateTime::create()->sub(new \DateInterval('P'.$days.'D'))->getTimestamp(),
+            DateTime::create()->sub(new DateInterval('P'.$days.'D'))->getTimestamp(),
         ]);
-    }
-
-    public function codingStandards()
-    {
-        return null;
     }
 }
