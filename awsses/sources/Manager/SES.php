@@ -3,37 +3,27 @@
 namespace IPS\awsses\Manager;
 
 use Aws\Ses\SesClient;
-use IPS\awsses\Bounce\Log;
+use DateInterval;
+use Illuminate\Support\Arr;
+use IPS\awsses\Bounce\Log as BounceLog;
+use IPS\awsses\Complaint\Log as ComplaintLog;
+use IPS\awsses\sources\Enums\Action;
 use IPS\DateTime;
 use IPS\Db;
 use IPS\Login;
 use IPS\Member;
 use IPS\Settings;
+use UnderflowException;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
+use function in_array;
+
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
 }
 
-class _SES extends Manager
+class SES extends Manager
 {
-    public const AWSSES_ACTION_NOTHING = 'nothing';
-
-    public const AWSSES_ACTION_MOVE_GROUP = 'group';
-
-    public const AWSSES_ACTION_SET_VALIDATING = 'validating';
-
-    public const AWSSES_ACTION_SET_SPAMMER = 'spam';
-
-    public const AWSSES_ACTION_DELETE_MEMBER = 'delete';
-
-    public const AWSSES_ACTION_TEMP_BAN = 'ban';
-
-    public const AWSSES_ACTION_INTERVAL = 'interval';
-
-    public const AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL = 'admin_mail';
-
     public ?string $configSet;
 
     public SesClient $client;
@@ -54,307 +44,329 @@ class _SES extends Manager
         ]);
     }
 
-    public function processSoftBouncedEmailAddresses($emailAddresses = []): void
+    public function processSoftBouncedEmailAddresses(string|array|null $emailAddresses = []): void
     {
-        if (! \is_array($emailAddresses)) {
-            $emailAddresses = [$emailAddresses];
+        if (blank($emailAddresses)) {
+            return;
         }
 
-        $actions = Settings::i()->awsses_soft_bounce_action;
+        $emailAddresses = Arr::wrap($emailAddresses);
 
-        if (! \is_array($actions)) {
-            $actions = [$actions];
-        }
+        $actions = Arr::wrap(Settings::i()->awsses_soft_bounce_action);
 
         foreach ($emailAddresses as $emailAddress) {
-            if (! \in_array(static::AWSSES_ACTION_NOTHING, $actions) && \count($actions)) {
-                $member = Member::load($emailAddress, 'email');
+            if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_NOTHING);
 
-                if ($member->email) {
-                    $process = $this->_shouldProcessAction($member, 'soft');
+                continue;
+            }
 
-                    if ($process) {
-                        foreach ($actions as $action) {
-                            switch ($action) {
-                                case static::AWSSES_ACTION_MOVE_GROUP:
-                                    $this->_moveToGroup($member, Settings::i()->awsses_soft_bounce_action_group);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_MOVE_GROUP, 'soft');
-                                    break;
+            $member = Member::load($emailAddress, 'email');
 
-                                case static::AWSSES_ACTION_SET_VALIDATING:
-                                    $this->_setAsValidating($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_VALIDATING, 'soft');
-                                    break;
+            if (blank($member) || blank($member->email)) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_SET_SPAMMER:
-                                    $this->_setAsSpammer($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_SPAMMER, 'soft');
-                                    break;
+            $process = $this->shouldProcessAction($member, 'soft');
 
-                                case static::AWSSES_ACTION_DELETE_MEMBER:
-                                    $this->_deleteMember($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_DELETE_MEMBER, 'soft');
-                                    break;
+            if (! $process) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_TEMP_BAN:
-                                    $this->_tempBan($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_TEMP_BAN, 'soft');
-                                    break;
+            foreach ($actions as $action) {
+                switch (Action::from($action)) {
+                    case Action::AWSSES_ACTION_MOVE_GROUP:
+                        $this->moveToGroup($member, Settings::i()->awsses_soft_bounce_action_group);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_MOVE_GROUP, 'soft', $member);
+                        break;
 
-                                case static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
-                                    $this->_unsubsribeFromAdminEmails($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, 'soft');
-                                    break;
-                            }
-                        }
-                    } else {
-                        $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_INTERVAL, 'soft');
-                    }
-                } else {
-                    $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'soft');
+                    case Action::AWSSES_ACTION_SET_VALIDATING:
+                        $this->setAsValidating($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_SET_VALIDATING, 'soft', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_SET_SPAMMER:
+                        $this->setAsSpammer($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_SET_SPAMMER, 'soft', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_DELETE_MEMBER:
+                        $this->deleteMember($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_DELETE_MEMBER, 'soft', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_TEMP_BAN:
+                        $this->tempBan($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_TEMP_BAN, 'soft', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
+                        $this->unsubscribeFromAdminEmails($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, 'soft', $member);
+                        break;
+
+                    default:
+                        break;
                 }
-            } else {
-                $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'soft');
             }
         }
     }
 
-    public function processHardBouncedEmailAddresses($emailAddresses = []): void
+    public function processHardBouncedEmailAddresses(string|array|null $emailAddresses = []): void
     {
-        if (! \is_array($emailAddresses)) {
-            $emailAddresses = [$emailAddresses];
+        if (blank($emailAddresses)) {
+            return;
         }
 
-        $actions = Settings::i()->awsses_hard_bounce_action;
+        $emailAddresses = Arr::wrap($emailAddresses);
 
-        if (! \is_array($actions)) {
-            $actions = [$actions];
-        }
+        $actions = Arr::wrap(Settings::i()->awsses_hard_bounce_action);
 
         foreach ($emailAddresses as $emailAddress) {
-            if (! \in_array(static::AWSSES_ACTION_NOTHING, $actions) && \count($actions)) {
-                $member = Member::load($emailAddress, 'email');
+            if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_NOTHING, 'hard');
 
-                if ($member->email) {
-                    $process = $this->_shouldProcessAction($member, 'hard');
+                continue;
+            }
 
-                    if ($process) {
-                        foreach ($actions as $action) {
-                            switch ($action) {
-                                case static::AWSSES_ACTION_MOVE_GROUP:
-                                    $this->_moveToGroup($member, Settings::i()->awsses_hard_bounce_action_group);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_MOVE_GROUP, 'hard');
-                                    break;
+            $member = Member::load($emailAddress, 'email');
 
-                                case static::AWSSES_ACTION_SET_VALIDATING:
-                                    $this->_setAsValidating($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_VALIDATING, 'hard');
-                                    break;
+            if (blank($member) || blank($member->email)) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_SET_SPAMMER:
-                                    $this->_setAsSpammer($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_SPAMMER, 'hard');
-                                    break;
+            $process = $this->shouldProcessAction($member, 'hard');
 
-                                case static::AWSSES_ACTION_DELETE_MEMBER:
-                                    $this->_deleteMember($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_DELETE_MEMBER, 'hard');
-                                    break;
+            if (! $process) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_TEMP_BAN:
-                                    $this->_tempBan($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_TEMP_BAN, 'hard');
-                                    break;
+            foreach ($actions as $action) {
+                switch (Action::from($action)) {
+                    case Action::AWSSES_ACTION_MOVE_GROUP:
+                        $this->moveToGroup($member, Settings::i()->awsses_hard_bounce_action_group);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_MOVE_GROUP, 'hard', $member);
+                        break;
 
-                                case static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
-                                    $this->_unsubsribeFromAdminEmails($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, 'hard');
-                                    break;
-                            }
-                        }
-                    } else {
-                        $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_INTERVAL, 'hard');
-                    }
-                } else {
-                    $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'hard');
+                    case Action::AWSSES_ACTION_SET_VALIDATING:
+                        $this->setAsValidating($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_SET_VALIDATING, 'hard', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_SET_SPAMMER:
+                        $this->setAsSpammer($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_SET_SPAMMER, 'hard', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_DELETE_MEMBER:
+                        $this->deleteMember($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_DELETE_MEMBER, 'hard', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_TEMP_BAN:
+                        $this->tempBan($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_TEMP_BAN, 'hard', $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
+                        $this->unsubscribeFromAdminEmails($member);
+                        $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, 'hard', $member);
+                        break;
+
+                    default:
+                        break;
                 }
-            } else {
-                $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'hard');
             }
         }
     }
 
-    public function processComplaintEmailAddresses($emailAddresses = []): void
+    public function processComplaintEmailAddresses(string|array|null $emailAddresses = []): void
     {
-        if (! \is_array($emailAddresses)) {
-            $emailAddresses = [$emailAddresses];
+        if (blank($emailAddresses)) {
+            return;
         }
 
-        $actions = Settings::i()->awsses_complaint_action;
+        $emailAddresses = Arr::wrap($emailAddresses);
 
-        if (! \is_array($actions)) {
-            $actions = [$actions];
-        }
+        $actions = Arr::wrap(Settings::i()->awsses_complaint_action);
 
         foreach ($emailAddresses as $emailAddress) {
-            if (! \in_array(static::AWSSES_ACTION_NOTHING, $actions) && \count($actions)) {
-                $member = Member::load($emailAddress, 'email');
+            if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_NOTHING);
 
-                if ($member->email) {
-                    $process = $this->_shouldProcessAction($member, 'complaint');
+                continue;
+            }
 
-                    if ($process) {
-                        foreach ($actions as $action) {
-                            switch ($action) {
-                                case static::AWSSES_ACTION_MOVE_GROUP:
-                                    $this->_moveToGroup($member, Settings::i()->awsses_complaint_action_group);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_MOVE_GROUP);
-                                    break;
+            $member = Member::load($emailAddress, 'email');
 
-                                case static::AWSSES_ACTION_SET_VALIDATING:
-                                    $this->_setAsValidating($member);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_SET_VALIDATING);
-                                    break;
+            if (blank($member) || blank($member->email)) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_SET_SPAMMER:
-                                    $this->_setAsSpammer($member);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_SET_SPAMMER);
-                                    break;
+            $process = $this->shouldProcessAction($member, 'complaint');
 
-                                case static::AWSSES_ACTION_DELETE_MEMBER:
-                                    $this->_deleteMember($member);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_DELETE_MEMBER);
-                                    break;
+            if (! $process) {
+                continue;
+            }
 
-                                case static::AWSSES_ACTION_TEMP_BAN:
-                                    $this->_tempBan($member);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_TEMP_BAN);
-                                    break;
+            foreach ($actions as $action) {
+                switch (Action::from($action)) {
+                    case Action::AWSSES_ACTION_MOVE_GROUP:
+                        $this->moveToGroup($member, Settings::i()->awsses_complaint_action_group);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_MOVE_GROUP, $member);
+                        break;
 
-                                case static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
-                                    $this->_unsubsribeFromAdminEmails($member);
-                                    $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL);
-                                    break;
-                            }
-                        }
-                    } else {
-                        $this->_logComplaintAction($member, $emailAddress, static::AWSSES_ACTION_INTERVAL);
-                    }
-                } else {
-                    $this->_logComplaintAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING);
+                    case Action::AWSSES_ACTION_SET_VALIDATING:
+                        $this->setAsValidating($member);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_SET_VALIDATING, $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_SET_SPAMMER:
+                        $this->setAsSpammer($member);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_SET_SPAMMER, $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_DELETE_MEMBER:
+                        $this->deleteMember($member);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_DELETE_MEMBER, $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_TEMP_BAN:
+                        $this->tempBan($member);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_TEMP_BAN, $member);
+                        break;
+
+                    case Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
+                        $this->unsubscribeFromAdminEmails($member);
+                        $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, $member);
+                        break;
+
+                    default:
+                        break;
                 }
-            } else {
-                $this->_logComplaintAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING);
             }
         }
     }
 
-    protected function _shouldProcessAction($member, $action): bool
+    protected function shouldProcessAction(Member $member, string $type): bool
     {
-        $process = true;
-
-        switch ($action) {
-            case 'soft':
+        $callback = match ($type) {
+            'soft' => function (Member $member) {
                 $interval = Settings::i()->awsses_soft_bounce_interval !== '-1' ? Settings::i()->awsses_soft_bounce_interval : false;
 
-                if ($interval) {
-                    try {
-                        $log = Db::i()->select('*', Log::$databaseTable, [
-                            'type=? AND member_id=?',
-                            'soft',
-                            $member->member_id,
-                        ], 'date DESC')->first();
-                        $last = DateTime::ts($log['date']);
-
-                        $cutoff = new \DateTime;
-                        $cutoff->sub(new \DateInterval("PT{$interval}S"));
-
-                        if ($last < $cutoff) {
-                            $process = false;
-                        }
-                    } catch (\UnderflowException $exception) {
-                        $process = false;
-                    }
+                if (! $interval) {
+                    return true;
                 }
 
-                $ignoreAdmins = Settings::i()->awsses_soft_bounce_ignore_admins;
+                try {
+                    $log = Db::i()->select('*', BounceLog::$databaseTable, [
+                        'type=? AND member_id=?',
+                        'soft',
+                        $member->member_id,
+                    ], 'date DESC')->first();
+                    $last = DateTime::ts($log['date']);
+
+                    $cutoff = new \DateTime;
+                    $cutoff->sub(new DateInterval("PT{$interval}S"));
+
+                    if ($last < $cutoff) {
+                        return false;
+                    }
+                } catch (UnderflowException $exception) {
+                    return false;
+                }
+
+                $ignoreAdmins = Settings::i()->awsses_soft_bounce_ignore_admins ?? true;
 
                 if ($ignoreAdmins && ($member->isAdmin() || $member->modPermissions())) {
-                    $process = false;
+                    return false;
                 }
 
-                break;
-            case 'hard':
+                return true;
+            },
+            'hard' => function (Member $member) {
                 $interval = Settings::i()->awsses_hard_bounce_interval !== '-1' ? Settings::i()->awsses_hard_bounce_interval : false;
 
-                if ($interval) {
-                    try {
-                        $log = Db::i()->select('*', Log::$databaseTable, [
-                            'type=? AND member_id=?',
-                            'hard',
-                            $member->member_id,
-                        ], 'date DESC')->first();
-                        $last = DateTime::ts($log['date']);
-
-                        $cutoff = new \DateTime;
-                        $cutoff->sub(new \DateInterval("PT{$interval}S"));
-
-                        if ($last < $cutoff) {
-                            $process = false;
-                        }
-                    } catch (\UnderflowException $exception) {
-                        $process = false;
-                    }
+                if (! $interval) {
+                    return true;
                 }
 
-                $ignoreAdmins = Settings::i()->awsses_hard_bounce_ignore_admins;
+                try {
+                    $log = Db::i()->select('*', BounceLog::$databaseTable, [
+                        'type=? AND member_id=?',
+                        'hard',
+                        $member->member_id,
+                    ], 'date DESC')->first();
+                    $last = DateTime::ts($log['date']);
+
+                    $cutoff = new \DateTime;
+                    $cutoff->sub(new DateInterval("PT{$interval}S"));
+
+                    if ($last < $cutoff) {
+                        return false;
+                    }
+                } catch (UnderflowException $exception) {
+                    return false;
+                }
+
+                $ignoreAdmins = Settings::i()->awsses_hard_bounce_ignore_admins ?? true;
 
                 if ($ignoreAdmins && ($member->isAdmin() || $member->modPermissions())) {
-                    $process = false;
+                    return false;
                 }
-                break;
-            case 'complaint':
+
+                return true;
+            },
+            'complaint' => function (Member $member) {
                 $interval = Settings::i()->awsses_complaint_interval !== '-1' ? Settings::i()->awsses_complaint_interval : false;
 
-                if ($interval) {
-                    try {
-                        $log = Db::i()->select('*', \IPS\awsses\Complaint\Log::$databaseTable, [
-                            'member_id=?',
-                            $member->member_id,
-                        ], 'date DESC')->first();
-                        $last = DateTime::ts($log['date']);
-
-                        $cutoff = new \DateTime;
-                        $cutoff->sub(new \DateInterval("PT{$interval}S"));
-
-                        if ($last < $cutoff) {
-                            $process = false;
-                        }
-                    } catch (\UnderflowException $exception) {
-                        $process = false;
-                    }
+                if (! $interval) {
+                    return true;
                 }
 
-                $ignoreAdmins = Settings::i()->awsses_complaint_ignore_admins;
+                try {
+                    $log = Db::i()->select('*', ComplaintLog::$databaseTable, [
+                        'member_id=?',
+                        $member->member_id,
+                    ], 'date DESC')->first();
+                    $last = DateTime::ts($log['date']);
+
+                    $cutoff = new \DateTime;
+                    $cutoff->sub(new DateInterval("PT{$interval}S"));
+
+                    if ($last < $cutoff) {
+                        return false;
+                    }
+                } catch (UnderflowException $exception) {
+                    return false;
+                }
+
+                $ignoreAdmins = Settings::i()->awsses_complaint_ignore_admins ?? true;
 
                 if ($ignoreAdmins && ($member->isAdmin() || $member->modPermissions())) {
-                    $process = false;
+                    return false;
                 }
-                break;
-        }
 
-        return $process;
+                return true;
+            }
+        };
+
+        return value($callback, $member);
     }
 
-    protected function _moveToGroup($member = null, $group = null): void
+    protected function moveToGroup(Member $member, string|int|null $group): void
     {
+        if (blank($group)) {
+            return;
+        }
+
         $groups = explode(',', $member->mgroup_others);
         $groups[] = $group;
         $member->mgroup_others = implode(',', array_filter($groups));
         $member->save();
     }
 
-    protected function _setAsValidating($member = null): void
+    protected function setAsValidating(Member $member): void
     {
         $vid = md5($member->members_pass_hash.Login::generateRandomString());
         Db::i()->insert('core_validating', [
@@ -369,39 +381,39 @@ class _SES extends Manager
         $member->save();
     }
 
-    protected function _setAsSpammer($member = null): void
+    protected function setAsSpammer(Member $member): void
     {
         $member->flagAsSpammer();
     }
 
-    protected function _tempBan($member = null): void
+    protected function tempBan(Member $member): void
     {
         $member->temp_ban = -1;
         $member->save();
     }
 
-    protected function _deleteMember($member = null): void
+    protected function deleteMember(Member $member): void
     {
         $member->delete();
     }
 
-    protected function _unsubsribeFromAdminEmails($member = null): void
+    protected function unsubscribeFromAdminEmails(Member $member): void
     {
         $member->allow_admin_mails = false;
         $member->save();
     }
 
-    protected function _logBounceAction($member = null, $email = null, $action = null, $type = 'soft'): void
+    protected function logBounceAction(string $email, Action $action, $type = 'soft', ?Member $member = null): void
     {
-        Log::log($member, $email, $action, $type);
+        BounceLog::log($email, $action, $type, $member);
     }
 
-    protected function _logComplaintAction($member = null, $email = null, $action = null): void
+    protected function logComplaintAction(string $email, Action $action, ?Member $member = null): void
     {
-        \IPS\awsses\Complaint\Log::log($member, $email, $action);
+        ComplaintLog::log($email, $action, $member);
     }
 
-    public function getSendingEmailAddress($fromEmail = null): ?string
+    public function getSendingEmailAddress(?string $fromEmail = null): ?string
     {
         $email = Settings::i()->awsses_default_verified_identity;
 
@@ -411,7 +423,7 @@ class _SES extends Manager
             $emailArray = explode('@', $fromEmail);
             $domain = array_pop($emailArray);
 
-            if ($fromEmail && (\in_array($fromEmail, $identities) || \in_array($domain, $identities))) {
+            if ($fromEmail && (in_array($fromEmail, $identities) || in_array($domain, $identities))) {
                 return $fromEmail;
             }
         }

@@ -1,0 +1,8 @@
+{
+  "require": {
+    "aws/aws-sdk-php": "^3.169.0",
+    "aws/aws-php-sns-message-validator": "^1.6",
+    "illuminate/support": "^11.34",
+    "illuminate/http": "^11.34"
+  }
+}

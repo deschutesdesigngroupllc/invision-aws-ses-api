@@ -6,28 +6,26 @@
                 "name": "id",
                 "type": "BIGINT",
                 "length": "20",
-                "decimals": null,
-                "values": null,
+                "unsigned": true,
                 "allow_null": false,
                 "default": null,
-                "comment": "ID Number",
-                "unsigned": true,
-                "auto_increment": true
+                "auto_increment": true,
+                "comment": "ID Number"
             },
             "date": {
                 "name": "date",
                 "type": "INT",
-                "length": 10,
+                "length": null,
                 "decimals": null,
                 "values": null,
-                "allow_null": false,
-                "default": "0",
+                "allow_null": true,
+                "default": null,
                 "comment": "",
-                "unsigned": true,
+                "unsigned": false,
                 "auto_increment": false
             },
-            "messageId": {
-                "name": "messageId",
+            "message_id": {
+                "name": "message_id",
                 "type": "VARCHAR",
                 "length": 255,
                 "decimals": null,
@@ -62,8 +60,8 @@
                 "unsigned": false,
                 "auto_increment": false
             },
-            "errorMessage": {
-                "name": "errorMessage",
+            "error_message": {
+                "name": "error_message",
                 "type": "MEDIUMTEXT",
                 "length": null,
                 "decimals": null,
@@ -87,70 +85,68 @@
                 ]
             }
         },
-        "comment": "A record of mail sent logs"
+        "comment": "A record of emails sent with AWS"
     },
     "awsses_bounce_logs": {
         "name": "awsses_bounce_logs",
         "columns": {
             "id": {
-                "allow_null": false,
-                "auto_increment": true,
-                "comment": "ID Number",
-                "decimals": null,
-                "default": null,
-                "length": 20,
                 "name": "id",
                 "type": "BIGINT",
+                "length": "20",
                 "unsigned": true,
-                "values": []
+                "allow_null": false,
+                "default": null,
+                "auto_increment": true,
+                "comment": "ID Number"
             },
             "member_id": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": "0",
-                "length": 255,
                 "name": "member_id",
                 "type": "VARCHAR",
+                "length": 255,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
                 "unsigned": false,
-                "values": []
+                "auto_increment": false
             },
             "type": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": null,
-                "length": 255,
                 "name": "type",
                 "type": "VARCHAR",
+                "length": 255,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
                 "unsigned": false,
-                "values": []
+                "auto_increment": false
             },
             "action": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": null,
-                "length": 255,
                 "name": "action",
                 "type": "VARCHAR",
+                "length": 255,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
                 "unsigned": false,
-                "values": []
+                "auto_increment": false
             },
             "date": {
-                "allow_null": false,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": "0",
-                "length": 10,
                 "name": "date",
                 "type": "INT",
-                "unsigned": true,
-                "values": []
+                "length": null,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
+                "unsigned": false,
+                "auto_increment": false
             },
             "email": {
                 "name": "email",
@@ -169,66 +165,64 @@
             "PRIMARY": {
                 "type": "primary",
                 "name": "PRIMARY",
-                "length": [
-                    null
-                ],
                 "columns": [
                     "id"
+                ],
+                "length": [
+                    null
                 ]
             }
         },
-        "collation": "utf8mb4_unicode_ci"
+        "comment": "A record of all encountered AWS email bounces"
     },
     "awsses_complaint_logs": {
         "name": "awsses_complaint_logs",
         "columns": {
             "id": {
-                "allow_null": false,
-                "auto_increment": true,
-                "comment": "ID Number",
-                "decimals": null,
-                "default": null,
-                "length": 20,
                 "name": "id",
                 "type": "BIGINT",
+                "length": "20",
                 "unsigned": true,
-                "values": []
+                "allow_null": false,
+                "default": null,
+                "auto_increment": true,
+                "comment": "ID Number"
             },
             "member_id": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": "0",
-                "length": 255,
                 "name": "member_id",
                 "type": "VARCHAR",
+                "length": 255,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
                 "unsigned": false,
-                "values": []
+                "auto_increment": false
             },
             "action": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": null,
-                "length": 255,
                 "name": "action",
                 "type": "VARCHAR",
+                "length": 255,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
                 "unsigned": false,
-                "values": []
+                "auto_increment": false
             },
             "date": {
-                "allow_null": true,
-                "auto_increment": false,
-                "comment": "",
-                "decimals": null,
-                "default": "0",
-                "length": 10,
                 "name": "date",
                 "type": "INT",
-                "unsigned": true,
-                "values": []
+                "length": null,
+                "decimals": null,
+                "values": null,
+                "allow_null": true,
+                "default": null,
+                "comment": "",
+                "unsigned": false,
+                "auto_increment": false
             },
             "email": {
                 "name": "email",
@@ -247,14 +241,14 @@
             "PRIMARY": {
                 "type": "primary",
                 "name": "PRIMARY",
-                "length": [
-                    null
-                ],
                 "columns": [
                     "id"
+                ],
+                "length": [
+                    null
                 ]
             }
         },
-        "collation": "utf8mb4_unicode_ci"
+        "comment": "A record of all encountered AWS email complaints"
     }
 }

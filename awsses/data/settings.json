@@ -60,6 +60,10 @@
         "default": ""
     },
     {
+        "key": "awsses_license_instance_id",
+        "default": ""
+    },
+    {
         "key": "awsses_license_key",
         "default": ""
     },

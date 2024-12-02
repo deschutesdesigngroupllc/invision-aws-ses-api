@@ -2,6 +2,8 @@
 
 namespace IPS\awsses\modules\admin\system;
 
+use ErrorException;
+use Illuminate\Support\Str;
 use IPS\awsses\Outgoing\Log;
 use IPS\DateTime;
 use IPS\Dispatcher;
@@ -16,13 +18,15 @@ use IPS\Request;
 use IPS\Settings;
 use IPS\Theme;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
-if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
-    header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
+use function defined;
+use function extension_loaded;
+
+if (! defined('\IPS\SUITE_UNIQUE_KEY')) {
+    header(($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.0').' 403 Forbidden');
     exit;
 }
 
-class _logs extends Controller
+class logs extends Controller
 {
     public static bool $csrfProtected = true;
 
@@ -43,7 +47,7 @@ class _logs extends Controller
         $table->rowClasses = ['messageId' => ['ipsTable_wrap ']];
 
         $table->quickSearch = function ($search) {
-            return ["payload LIKE '%{$search}%'"];
+            return ["payload LIKE '%$search%'"];
         };
 
         $table->parsers = [
@@ -51,42 +55,47 @@ class _logs extends Controller
                 return DateTime::ts($val)->html();
             },
             'status' => function ($val, $row) {
-                return Theme::i()->getTemplate('logs', 'awsses', 'admin')->status(isset($row['messageId']) ? true : false);
+                return Theme::i()->getTemplate('logs', 'awsses', 'admin')->messageStatus(
+                    success: filled(data_get($row, 'message_id'))
+                );
             },
             'from' => function ($val, $row) {
-                $payload = json_decode($row['payload'], true);
-                if (isset($payload['Source'])) {
-                    if (\extension_loaded('imap')) {
-                        $decoded = imap_mime_header_decode($payload['Source']);
-                        $name = isset($decoded[0]) ? str_replace(['<', '>', '"'], '', $decoded[0]->text) : null;
-                        $email = isset($decoded[1]) ? str_replace(['<', '>', '"'], '', $decoded[1]->text) : null;
-
-                        return $email ? (string) $email : (string) $name;
-                    }
-
+                if (! extension_loaded('imap')) {
                     return 'Please enable the PHP IMAP extension to view the source.';
                 }
 
+                $payload = json_decode($row['payload'], true);
+
+                if (filled(data_get($payload, 'Source'))) {
+                    $decoded = imap_mime_header_decode(data_get($payload, 'Source'));
+
+                    $name = isset($decoded[0]) ? str_replace(['<', '>', '"'], '', $decoded[0]->text) : null;
+                    $email = isset($decoded[1]) ? str_replace(['<', '>', '"'], '', $decoded[1]->text) : null;
+
+                    return $email ? (string) $email : (string) $name;
+                }
+
+                return null;
             },
             'to' => function ($val, $row) {
                 $payload = json_decode($row['payload'], true);
 
-                return isset($payload['Destination']['ToAddresses']) ? implode(', ', $payload['Destination']['ToAddresses']) : null;
+                return implode(', ', data_get($payload, 'Destination.ToAddresses') ?? []);
             },
             'cc' => function ($val, $row) {
                 $payload = json_decode($row['payload'], true);
 
-                return isset($payload['Destination']['CcAddresses']) ? implode(', ', $payload['Destination']['CcAddresses']) : null;
+                return implode(', ', data_get($payload, 'Destination.CcAddresses') ?? []);
             },
             'bcc' => function ($val, $row) {
                 $payload = json_decode($row['payload'], true);
 
-                return isset($payload['BccAddresses']['BccAddresses']) ? implode(', ', $payload['Destination']['BccAddresses']) : null;
+                return implode(', ', data_get($payload, 'Destination.BccAddresses') ?? []);
             },
             'subject' => function ($val, $row) {
                 $payload = json_decode($row['payload'], true);
 
-                return isset($payload['Message']['Subject']) ? $payload['Message']['Subject']['Data'] : null;
+                return data_get($payload, 'Message.Subject.Data');
             },
         ];
 
@@ -95,12 +104,12 @@ class _logs extends Controller
                 'view' => [
                     'title' => 'view',
                     'icon' => 'search',
-                    'link' => Url::internal('app=awsses&module=system&controller=logs&do=view')->setQueryString('id', $row['id']),
+                    'link' => Url::internal('app=awsses&module=system&controller=logs&do=view')->setQueryString('id', data_get($row, 'id')),
                 ],
                 'delete' => [
                     'title' => 'delete',
                     'icon' => 'times-circle',
-                    'link' => Url::internal('app=awsses&module=system&controller=logs&do=delete')->setQueryString('id', $row['id']),
+                    'link' => Url::internal('app=awsses&module=system&controller=logs&do=delete')->setQueryString('id', data_get($row, 'id')),
                     'data' => ['delete' => ''],
                 ],
             ];
@@ -109,7 +118,7 @@ class _logs extends Controller
         $actions = [];
 
         if (Member::loggedIn()->hasAcpRestriction('awsses', 'logs', 'logs_prune_settings')) {
-            $actions['settings'] = [
+            data_set($actions, 'settings', [
                 'title' => 'awsses_logs_prune',
                 'icon' => 'cog',
                 'link' => Url::internal('app=awsses&module=system&controller=logs&do=pruneSettings'),
@@ -117,19 +126,20 @@ class _logs extends Controller
                     'ipsDialog' => '',
                     'ipsDialog-title' => Member::loggedIn()->language()->addToStack('awsses_logs_prune'),
                 ],
-            ];
+            ]);
         }
 
-        $actions['bounces'] = [
+        data_set($actions, 'bounces', [
             'title' => 'awsses_bounce_logs',
             'icon' => 'exclamation-circle',
             'link' => Url::internal('app=awsses&module=system&controller=logs&do=bounces'),
-        ];
-        $actions['complaints'] = [
+        ]);
+
+        data_set($actions, 'complaints', [
             'title' => 'awsses_complaint_logs',
             'icon' => 'exclamation-circle',
             'link' => Url::internal('app=awsses&module=system&controller=logs&do=complaints'),
-        ];
+        ]);
 
         Output::i()->sidebar['actions'] = $actions;
         Output::i()->title = Member::loggedIn()->language()->addToStack('awsses_logs');
@@ -163,12 +173,16 @@ class _logs extends Controller
             'member_id' => function ($val) {
                 $member = Member::load($val);
 
-                return "<a href='{$member->acpUrl()}' target='_blank'>{$member->name}</a>";
+                if (blank($member->member_id)) {
+                    return null;
+                }
+
+                return $member->link();
             },
             'type' => function ($val) {
-                $value = ucfirst($val);
+                $value = Str::ucfirst($val);
 
-                return "{$value} Bounce";
+                return "$value Bounce";
             },
             'action' => function ($val) {
                 return Member::loggedIn()->language()->addToStack("awsses_action_$val");
@@ -178,7 +192,7 @@ class _logs extends Controller
         $actions = [];
 
         if (Member::loggedIn()->hasAcpRestriction('awsses', 'logs', 'logs_prune_settings')) {
-            $actions['settings'] = [
+            data_set($actions, 'settings', [
                 'title' => 'awsses_logs_prune',
                 'icon' => 'cog',
                 'link' => Url::internal('app=awsses&module=system&controller=logs&do=pruneSettings'),
@@ -186,19 +200,20 @@ class _logs extends Controller
                     'ipsDialog' => '',
                     'ipsDialog-title' => Member::loggedIn()->language()->addToStack('awsses_logs_prune'),
                 ],
-            ];
+            ]);
         }
 
-        $actions['outgoing'] = [
+        data_set($actions, 'outgoing', [
             'title' => 'awsses_logs',
             'icon' => 'envelope',
             'link' => Url::internal('app=awsses&module=system&controller=logs'),
-        ];
-        $actions['complaints'] = [
+        ]);
+
+        data_set($actions, 'complaints', [
             'title' => 'awsses_complaint_logs',
             'icon' => 'exclamation-circle',
             'link' => Url::internal('app=awsses&module=system&controller=logs&do=complaints'),
-        ];
+        ]);
 
         Output::i()->sidebar['actions'] = $actions;
         Output::i()->title = Member::loggedIn()->language()->addToStack('awsses_bounce_logs');
@@ -231,7 +246,11 @@ class _logs extends Controller
             'member_id' => function ($val) {
                 $member = Member::load($val);
 
-                return "<a href='{$member->acpUrl()}' target='_blank'>{$member->name}</a>";
+                if (blank($member->member_id)) {
+                    return null;
+                }
+
+                return $member->link();
             },
             'action' => function ($val) {
                 return Member::loggedIn()->language()->addToStack("awsses_action_$val");
@@ -241,7 +260,7 @@ class _logs extends Controller
         $actions = [];
 
         if (Member::loggedIn()->hasAcpRestriction('awsses', 'logs', 'logs_prune_settings')) {
-            $actions['settings'] = [
+            data_set($actions, 'settings', [
                 'title' => 'awsses_logs_prune',
                 'icon' => 'cog',
                 'link' => Url::internal('app=awsses&module=system&controller=logs&do=pruneSettings'),
@@ -249,19 +268,20 @@ class _logs extends Controller
                     'ipsDialog' => '',
                     'ipsDialog-title' => Member::loggedIn()->language()->addToStack('awsses_logs_prune'),
                 ],
-            ];
+            ]);
         }
 
-        $actions['outgoing'] = [
+        data_set($actions, 'outgoing', [
             'title' => 'awsses_logs',
             'icon' => 'envelope',
             'link' => Url::internal('app=awsses&module=system&controller=logs'),
-        ];
-        $actions['bounces'] = [
+        ]);
+
+        data_set($actions, 'bounces', [
             'title' => 'awsses_bounce_logs',
             'icon' => 'exclamation-circle',
             'link' => Url::internal('app=awsses&module=system&controller=logs&do=bounces'),
-        ];
+        ]);
 
         Output::i()->sidebar['actions'] = $actions;
         Output::i()->title = Member::loggedIn()->language()->addToStack('awsses_complaint_logs');
@@ -288,7 +308,9 @@ class _logs extends Controller
             Url::internal('app=awsses&module=system&controller=logs'),
             Member::loggedIn()->language()->addToStack('awsses_logs'),
         ];
-        Output::i()->output = Theme::i()->getTemplate('logs', 'awsses', 'admin')->log($log);
+        Output::i()->output = Theme::i()->getTemplate('logs', 'awsses', 'admin')->messageLog(
+            log: $log
+        );
     }
 
     protected function delete(): void
@@ -306,12 +328,15 @@ class _logs extends Controller
         Output::i()->redirect(Url::internal('app=awsses&module=system&controller=logs'), 'deleted');
     }
 
+    /**
+     * @throws ErrorException
+     */
     protected function pruneSettings(): void
     {
         Dispatcher::i()->checkAcpPermission('logs_prune_settings');
 
         $form = new Form;
-        $form->add(new Number('awsses_log_prune_settings', Settings::i()->awsses_log_prune_settings, false, [
+        $form->add(new Number('awsses_log_prune_settings', Settings::i()->awsses_log_prune_settings ?? 0, false, [
             'unlimited' => 0,
             'unlimitedLang' => 'never',
         ], null, Member::loggedIn()->language()->addToStack('after'), Member::loggedIn()->language()->addToStack('days'), 'prune_log_moderator'));

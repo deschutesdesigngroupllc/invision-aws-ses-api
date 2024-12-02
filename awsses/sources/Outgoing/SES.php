@@ -3,52 +3,53 @@
 namespace IPS\awsses\Outgoing;
 
 use Aws\Exception\AwsException;
-use IPS\awsses\Manager\LicenseKey;
-use IPS\awsses\Manager\SES;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Str;
+use IPS\awsses\Manager\SES as Manager;
+use IPS\awsses\Outgoing\Log as OutgoingLog;
 use IPS\Email;
 use IPS\Log;
 use IPS\Settings;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
 }
 
-class _SES extends Email
+class SES extends Email
 {
-    public function _send($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = [])
+    /**
+     * @throws ConnectionException
+     */
+    public function _send($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = []): void
     {
-        if (LicenseKey::i()->isValid()) {
-            $manager = new SES;
+        $manager = new Manager;
 
-            try {
-                $payload = $this->_composeEmailPayload($to, $cc, $bcc, $fromEmail, $fromName, $additionalHeaders, $manager->configSet);
+        if (! $manager->active()) {
+            return;
+        }
 
-                $result = $manager->client->sendEmail($payload);
+        $payload = $this->composeEmailPayload($to, $cc, $bcc, $fromEmail, $fromName, $additionalHeaders, $manager->configSet);
 
-                \IPS\awsses\Outgoing\Log::log($payload, $result['MessageId']);
-            } catch (AwsException $exception) {
-                \IPS\awsses\Outgoing\Log::log($payload, null, preg_replace("/\n/", '<br>', $exception->getTraceAsString()), $exception->getAwsErrorMessage());
+        try {
+            $result = $manager->client->sendEmail($payload);
 
-                Log::log($exception, 'awsses');
-            }
+            OutgoingLog::log($payload, $result['MessageId']);
+        } catch (AwsException $exception) {
+            OutgoingLog::log($payload, null, preg_replace("/\n/", '<br>', $exception->getTraceAsString()), $exception->getAwsErrorMessage());
+
+            Log::log($exception, 'awsses');
         }
     }
 
-    public function _composeEmailPayload($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = [], $configSet = null): array
+    private function composeEmailPayload($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = [], $configSet = null): array
     {
-        $toRecipients = array_unique(array_map('trim', explode(',', static::_parseRecipients($to, true))));
-
-        $manager = new SES;
+        $manager = new Manager;
 
         $fromName = $fromName ?? Settings::i()->board_name;
         $fromEmail = $manager->getSendingEmailAddress($fromEmail) ?? Settings::i()->email_out;
 
         $payload = [
-            'Destination' => [
-                'ToAddresses' => $toRecipients,
-            ],
             'ReplyToAddresses' => [$fromEmail],
             'Source' => static::encodeHeader($fromName, $fromEmail),
             'Message' => [
@@ -67,15 +68,31 @@ class _SES extends Email
                     'Data' => $this->compileSubject(static::_getMemberFromRecipients($to)),
                 ],
             ],
-            'ConfigurationSet' => $configSet,
         ];
 
-        if ($cc) {
-            $payload['Destination']['CcAddresses'] = array_unique(array_map('trim', explode(',', static::_parseRecipients($cc, true))));
+        data_set($payload, 'Destination.ToAddresses', collect(explode(',', static::_parseRecipients($to, true)))
+            ->transform(fn ($to) => Str::squish($to))
+            ->unique()
+            ->toArray());
+
+        if (filled($cc)) {
+            data_set($payload, 'Destination.CcAddresses', collect(explode(',', static::_parseRecipients($cc, true)))
+                ->transform(fn ($cc) => Str::squish($cc))
+                ->unique()
+                ->toArray()
+            );
         }
 
-        if ($bcc) {
-            $payload['Destination']['BccAddresses'] = array_unique(array_map('trim', explode(',', static::_parseRecipients($bcc, true))));
+        if (filled($bcc)) {
+            data_set($payload, 'Destination.BccAddresses', collect(explode(',', static::_parseRecipients($bcc, true)))
+                ->transform(fn ($bcc) => Str::squish($bcc))
+                ->unique()
+                ->toArray()
+            );
+        }
+
+        if (filled($configSet)) {
+            data_set($payload, 'ConfigurationSet', $configSet);
         }
 
         return $payload;

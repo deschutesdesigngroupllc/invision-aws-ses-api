@@ -11,14 +11,7 @@
             "tab": "awsses",
             "controller": "bounces",
             "do": "",
-            "restriction": "settings_manage",
-            "subcontrollers": ""
-        },
-        "complaints": {
-            "tab": "awsses",
-            "controller": "complaints",
-            "do": "",
-            "restriction": "settings_manage",
+            "restriction": "bounces_manage",
             "subcontrollers": ""
         },
         "logs": {
@@ -26,6 +19,13 @@
             "controller": "logs",
             "do": "",
             "restriction": "logs_manage",
+            "subcontrollers": ""
+        },
+        "complaints": {
+            "tab": "awsses",
+            "controller": "complaints",
+            "do": "",
+            "restriction": "complaints_manage",
             "subcontrollers": ""
         }
     }

@@ -1,39 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <theme name="Default" author_name="Invision Power Services, Inc" author_url="https://www.invisioncommunity.com">
- <template template_group="logs" template_name="log" template_data="$log" template_location="admin" template_app="awsses"><![CDATA[{{$payload = json_decode($log->payload, TRUE);}}
-<div class="ipsBox ipsPadding ipsSpacer_bottom">
-    <h2 class="ipsType_reset ipsSpacer_bottom">{expression="$payload['Message']['Subject']['Data']"}</h2>
+ <template template_group="logs" template_name="messageLog" template_data="$log" template_location="admin" template_app="awsses"><![CDATA[{{$payload = json_decode($log->payload, true);}}
+{{$payloadJson = json_encode($payload, JSON_PRETTY_PRINT);}}
+
+<div class="ipsBox ipsBox--padding">
+    <h2 class="i-font-weight_bold">{expression="data_get($payload, 'Message.Subject.Data')"}</h2>
     <div class="ipsTruncate ipsTruncate_line">
-        <p class="ipsType_light ipsType_reset">{expression="implode(', ', $payload['Destination']['ToAddresses'])"}</p>
+        <p class="ipsType_light ipsType_reset">{expression="implode(', ', data_get($payload, 'Destination.ToAddresses') ?? [])"}</p>
         <p class="ipsText_light ipsType_reset">{datetime="$log->date"}</p>
     </div>
 </div>
 
-<div data-controller="awsses.admin.logs.system">
-    {{if $log->messageId}}
-        <div class="ipsSpacer_bottom">
-            <h3 class="ipsType_minorHeading">{lang="log_messageId"}</h3>
-            <pre class="prettyprint ipsType_neutral" id="message" style="min-height: 50px; white-space: pre-wrap;">{$log->messageId}</pre>
+<div class="i-display_flex i-flex-direction_column i-gap_2">
+    {{if $log->message_id}}
+        <div>
+            <h3>{lang="log_messageId"}</h3>
+            <pre class="prettyprint ipsBox ipsBox--padding" id="message" style="min-height: 50px; white-space: pre-wrap;">{$log->message_id}</pre>
         </div>
     {{endif}}
-    <div class="ipsSpacer_bottom">
-        <h3 class="ipsType_minorHeading">{lang="log_payload"}</h3>
-        <pre class="prettyprint lang-json ipsType_neutral" id="payload" style="min-height: 50px; white-space: pre-wrap;">{$log->payload}</pre>
+    <div>
+        <h3>{lang="log_payload"}</h3>
+        <pre class="prettyprint lang-json ipsBox ipsBox--padding" id="payload" style="min-height: 50px; white-space: pre-wrap;">{$payloadJson}</pre>
     </div>
-    {{if $log->errorMessage}}
-        <div class="ipsSpacer_bottom">
-            <h3 class="ipsType_minorHeading">{lang="log_error_message"}</h3>
-            <pre class="prettyprint lang-html ipsType_neutral" id="error_message" style="min-height: 50px; white-space: pre-wrap;">{$log->errorMessage}</pre>
+    {{if $log->error_message}}
+        <div>
+            <h3>{lang="log_error_message"}</h3>
+            <pre class="prettyprint lang-html ipsBox ipsBox--padding" id="error_message" style="min-height: 50px; white-space: pre-wrap;">{$log->error_message}</pre>
         </div>
     {{endif}}
     {{if $log->exception}}
-        <div class="ipsSpacer_bottom">
-            <h3 class="ipsType_minorHeading">{lang="log_exception"}</h3>
-            <pre class="prettyprint lang-html ipsType_neutral" id="exception" style="min-height: 50px;">{$log->exception|raw}</pre>
+        <div>
+            <h3>{lang="log_exception"}</h3>
+            <pre class="prettyprint lang-html ipsBox ipsBox--padding" id="exception" style="min-height: 50px;">{$log->exception|raw}</pre>
         </div>
     {{endif}}
 </div>]]></template>
- <template template_group="logs" template_name="status" template_data="$success = true" template_location="admin" template_app="awsses"><![CDATA[<div class="ipsBadge {{if $success}}ipsBadge_positive{{else}}ipsBadge_negative{{endif}}">
+ <template template_group="logs" template_name="messageStatus" template_data="$success = true" template_location="admin" template_app="awsses"><![CDATA[<div class="ipsBadge {{if $success}}ipsBadge--positive{{else}}ipsBadge--negative{{endif}}">
     {{if $success}}Success{{else}}Error{{endif}}
 </div>]]></template>
 </theme>

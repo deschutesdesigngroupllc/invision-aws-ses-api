@@ -3,41 +3,32 @@
 $lang = [
     '__app_awsses' => 'AWS Simple Email Service',
 
-    // Menu
-    'menutab__awsses' => 'AWS SES',
-    'menutab__awsses_icon' => 'amazon',
+    'menutab__awsses' => 'AWS Email',
+    'menutab__awsses_icon' => 'aws fa-brands',
     'menu__awsses_system' => 'Mail',
     'menu__awsses_system_settings' => 'Settings',
     'menu__awsses_system_logs' => 'Logs',
     'menu__awsses_system_bounces' => 'Bounces',
     'menu__awsses_system_complaints' => 'Complaints',
 
-    // Restrictions
-    'r__settings_manage' => 'Can change settings?',
-    'r__logs_manage' => 'Can view logs?',
-    'r__logs_prune_settings' => 'Can adjust prune settings?',
-
-    // Settings
     'awsses_settings_tab_system' => 'System',
     'awsses_settings_email_override_message' => 'Enabling this application will override any native email settings you have configured within the ACP regardless of the mail delivery method you have selected.',
     'awsses_settings_message' => 'Before enabling this application, you will need to create an IAM role within the AWS Console and attach the AmazonSESFullAccess and AmazonSNSFullAccess policy. Allow programmatic access and keep track of your Access Key and Secret Key. Input the required information below to allow API access to AWS SES.',
-    'awsses_aws' => 'AWS Settings',
+    'awsses_settings' => 'Settings',
     'awsses_enabled' => 'Enabled',
     'awsses_enabled_desc' => 'Checking yes will force your Invision Power Board community to start sending emails with AWS SES. All errors will be logged under your the ACP System Support tool.',
-    'awsses_license' => 'License Settings',
+    'awsses_license' => 'License',
     'awsses_license_key' => 'License Key',
     'awsses_license_key_desc' => 'Your application license key. Manage your license keys at <a href="https://store.deschutesdesigngroup.com" target="_blank">https://store.deschutesdesigngroup.com</a>.',
     'awsses_license_error' => 'Your license key is not valid or not active. Please update your license to keep using this product.',
-    'awsses_license_refresh_title' => 'Refresh License Key Data',
-    'awsses_license_refreshed' => 'The license key data has been refreshed.',
-    'awsses_license_reset_title' => 'Reset License Key Data',
-    'awsses_license_reset' => 'Your license key data has been reset.',
     'awsses_license_data_message' => 'The following information is useful in debugging your license key status. Do not change unless asked by support personnel.',
     'awsses_license_status' => 'License Key Status',
     'awsses_license_fetched' => 'License Key Data Last Fetched',
     'awsses_license_instance' => 'License Key Instance ID',
     'awsses_license_status_payload' => 'License Key Status Payload',
     'awsses_license_activation_payload' => 'License Key Activation Payload',
+    'awsses_license_instance_id' => 'Instance ID',
+    'awsses_license_valid' => 'Valid',
     'awsses_debug' => 'Debug Data',
     'awsses_access_key' => 'Access Key',
     'awsses_access_key_desc' => 'You will need to make sure you have attached the AmazonSESFullAccess and AmazonSNSFullAccess policy to the IAM role you are using so that IPB can access the AWS Simple Email Service and AWS Simple Notification Service API.',
@@ -85,19 +76,18 @@ $lang = [
     'awsses_soft_bounce_ignore_admins_desc' => 'Do not apply any action when the email encountered is registered to an admin or moderator.',
     'awsses_hard_bounce_ignore_admins' => 'Ignore For Admins/Moderators',
     'awsses_hard_bounce_ignore_admins_desc' => 'Do not apply any action when the email encountered is registered to an admin or moderator.',
+    'awsses_reset' => 'Reset Settings',
+    'awsses_reset_success' => 'Your settings have been successfully reset.',
 
-    // Log
     'awsses_log' => 'Log',
     'awsses_logs' => 'Outgoing Logs',
     'awsses_bounce_logs' => 'Bounce Logs',
     'awsses_complaint_logs' => 'Complaint Logs',
     'awsses_logs_prune' => 'Prune Settings',
 
-    // Settings
     'awsses_settings_updated' => 'The AWS Simple Email Service settings have been updated.',
     'awsses_log_prune_settings' => 'Prune Settings',
 
-    // Log Table Columns
     'log_to' => 'To',
     'log_from' => 'From',
     'log_cc' => 'CC',
@@ -112,11 +102,9 @@ $lang = [
     'log_email' => 'Email',
     'log_status' => 'Status',
 
-    // Form
     'awsses_form_process_immediately' => 'Process Immediately',
     'awsses_form_bad_verified_identity' => 'Please make sure all values are a valid email address or domain.',
 
-    // Action Messages
     'awsses_action_nothing' => 'No action was applied.',
     'awsses_action_group' => 'User was moved to a group.',
     'awsses_action_validating' => 'User status was set to validating.',
@@ -126,13 +114,19 @@ $lang = [
     'awsses_action_interval' => 'No action applied. User does not meet processing conditions.',
     'awsses_action_admin_mail' => 'User was unsubscribed from admin emails.',
 
-    // Tasks
-    'task__awsSesPruneLogs' => 'Run the prune logs task.',
+    'task__PruneLogs' => 'Run the prune logs task.',
 
-    // Errors
     'awsses_error_log_not_found' => 'Unable to find the selected log.',
 
-    // API
     '__api_awsses_bounces' => 'Bounce Notifications',
     '__api_awsses_complaints' => 'Complaint Notifications',
+
+    'r__settings' => 'Settings',
+    'r__settings_manage' => 'Can change config settings?',
+    'r__bounces' => 'Bounces',
+    'r__bounces_manage' => 'Can manage bounce settings?',
+    'r__logs' => 'Logs',
+    'r__logs_manage' => 'Can manage logs?',
+    'r__complaints' => 'Complaints',
+    'r__complaints_manage' => 'Can manage complaint settings?',
 ];

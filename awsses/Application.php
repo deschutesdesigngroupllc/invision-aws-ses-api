@@ -2,17 +2,38 @@
 
 namespace IPS\awsses;
 
-class _Application extends \IPS\Application
+use Illuminate\Http\Client\ConnectionException;
+use IPS\Application as SystemApplication;
+use IPS\awsses\Manager\Manager;
+use IPS\awsses\Outgoing\SES;
+use IPS\Email\Outgoing\Debug;
+use IPS\Email\Outgoing\Php;
+use IPS\Email\Outgoing\SendGrid;
+use IPS\Email\Outgoing\Smtp;
+
+require 'vendor/autoload.php';
+
+class Application extends SystemApplication
 {
+    /**
+     * @throws ConnectionException
+     */
     public function __construct()
     {
-        if (! class_exists('Aws\\Ses\\SesClient') || ! class_exists('Aws\\Sns\\SnsClient')) {
-            require_once static::getRootPath().'/applications/awsses/sources/vendor/autoload.php';
+        $manager = new Manager;
+
+        if ($manager->active()) {
+            class_alias(SES::class, Debug::class);
+            class_alias(SES::class, SendGrid::class);
+            class_alias(SES::class, Smtp::class);
+            class_alias(SES::class, Php::class);
         }
+
+        parent::__construct();
     }
 
     protected function get__icon(): string
     {
-        return 'amazon';
+        return 'aws fa-brands';
     }
 }
