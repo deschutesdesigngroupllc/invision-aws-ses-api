@@ -3,7 +3,7 @@
 namespace IPS\awsses\Bounce;
 
 use DateInterval;
-use DateMalformedIntervalStringException;
+use DateInvalidOperationException;
 use IPS\awsses\sources\Enums\Action;
 use IPS\DateTime;
 use IPS\Db;
@@ -55,10 +55,7 @@ class Log extends Model
 
     public static function log(string $email, Action $action, string $type, ?Member $member = null): static
     {
-
         $log = new static;
-
-        return $log;
         $log->date = time();
         $log->member_id = $member->member_id ?? null;
         $log->email = $email;
@@ -70,13 +67,13 @@ class Log extends Model
     }
 
     /**
-     * @throws DateMalformedIntervalStringException
+     * @throws DateInvalidOperationException
      */
     public static function pruneLogs($days): void
     {
         Db::i()->delete(static::$databaseTable, [
             'date<?',
-            DateTime::create()->sub(new DateInterval('P'.$days.'D'))->getTimestamp(),
+            DateTime::create()->sub(new DateInterval("P{$days}D"))->getTimestamp(),
         ]);
     }
 }

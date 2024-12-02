@@ -1,6 +1,6 @@
 {
     "added": [
-        "awsSesPruneLogs"
+        "PruneLogs"
     ],
     "edited": [],
     "removed": []

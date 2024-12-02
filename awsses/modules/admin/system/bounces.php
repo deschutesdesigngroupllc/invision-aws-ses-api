@@ -6,6 +6,9 @@ use IPS\awsses\sources\Enums\Action;
 use IPS\Dispatcher;
 use IPS\Dispatcher\Controller;
 use IPS\Helpers\Form;
+use IPS\Helpers\Form\Interval;
+use IPS\Helpers\Form\Select;
+use IPS\Helpers\Form\YesNo;
 use IPS\Member;
 use IPS\Member\Group;
 use IPS\Output;
@@ -21,8 +24,6 @@ if (! defined('\IPS\SUITE_UNIQUE_KEY')) {
 
 class bounces extends Controller
 {
-    public static bool $csrfProtected = true;
-
     public function execute(): void
     {
         Dispatcher::i()->checkAcpPermission('bounces_manage');
@@ -34,41 +35,48 @@ class bounces extends Controller
     {
         $form = new Form;
 
-        $groups = collect(Group::groups())->mapWithKeys(fn (Group $group) => [$group->g_id => $group->name])->toArray();
+        $groups = [];
+        foreach (Group::groups() as $group) {
+            $groups[$group->g_id] = $group->name;
+        }
 
         $form->addTab('awsses_settings_tab_soft_bounces');
         $form->addMessage('awsses_settings_bounce_message', 'ipsPad ipsMessage ipsMessage_warning ipsType_reset ipsSpacer_top');
         $form->addMessage('awsses_settings_header_bounces');
-        $form->add(new Form\Interval('awsses_soft_bounce_interval', Settings::i()->awsses_soft_bounce_interval ?? '-1', true, [
+        $form->add(new Interval('awsses_soft_bounce_interval', Settings::i()->awsses_soft_bounce_interval ?? 0, true, [
             'unlimited' => '-1',
             'unlimitedLang' => 'awsses_form_process_immediately',
         ]));
-        $form->add(new Form\YesNo('awsses_soft_bounce_ignore_admins', Settings::i()->awsses_soft_bounce_ignore_admins ?? true, true));
-        $form->add(new Form\Select('awsses_soft_bounce_action', Settings::i()->awsses_soft_bounce_action ?? [Action::AWSSES_ACTION_NOTHING->value], true, [
-            'options' => collect(Action::cases())->mapWithKeys(fn (Action $action) => [$action->value => $action->getLabel()])->toArray(),
+        $form->add(new YesNo('awsses_soft_bounce_ignore_admins', Settings::i()->awsses_soft_bounce_ignore_admins ?? null, true));
+        $form->add(new Select('awsses_soft_bounce_action', Settings::i()->awsses_soft_bounce_action ?? null, true, [
+            'options' => collect(Action::cases())->mapWithKeys(function (Action $action) {
+                return [$action->value => $action->getLabel()];
+            })->toArray(),
             'multiple' => true,
             'toggles' => [
                 'group' => ['awsses_soft_bounce_action_group'],
             ],
         ]));
-        $form->add(new Form\Select('awsses_soft_bounce_action_group', Settings::i()->awsses_soft_bounce_action_group ?? null, false, ['options' => $groups], null, null, null, 'awsses_soft_bounce_action_group'));
+        $form->add(new Select('awsses_soft_bounce_action_group', Settings::i()->awsses_soft_bounce_action_group ?? null, false, ['options' => $groups], null, null, null, 'awsses_soft_bounce_action_group'));
 
         $form->addTab('awsses_settings_tab_hard_bounces');
         $form->addMessage('awsses_settings_bounce_message', 'ipsPad ipsMessage ipsMessage_warning ipsType_reset ipsSpacer_top');
         $form->addMessage('awsses_settings_header_bounces');
-        $form->add(new Form\Interval('awsses_hard_bounce_interval', Settings::i()->awsses_hard_bounce_interval ?? '-1', true, [
+        $form->add(new Interval('awsses_hard_bounce_interval', Settings::i()->awsses_hard_bounce_interval ?? 0, true, [
             'unlimited' => '-1',
             'unlimitedLang' => 'awsses_form_process_immediately',
         ]));
-        $form->add(new Form\YesNo('awsses_hard_bounce_ignore_admins', Settings::i()->awsses_hard_bounce_ignore_admins ?? true, true));
-        $form->add(new Form\Select('awsses_hard_bounce_action', Settings::i()->awsses_hard_bounce_action ?? [Action::AWSSES_ACTION_NOTHING->value], true, [
-            'options' => collect(Action::cases())->mapWithKeys(fn (Action $action) => [$action->value => $action->getLabel()])->toArray(),
+        $form->add(new YesNo('awsses_hard_bounce_ignore_admins', Settings::i()->awsses_hard_bounce_ignore_admins ?? null, true));
+        $form->add(new Select('awsses_hard_bounce_action', Settings::i()->awsses_hard_bounce_action ?? null, true, [
+            'options' => collect(Action::cases())->mapWithKeys(function (Action $action) {
+                return [$action->value => $action->getLabel()];
+            })->toArray(),
             'multiple' => true,
             'toggles' => [
                 'group' => ['awsses_hard_bounce_action_group'],
             ],
         ]));
-        $form->add(new Form\Select('awsses_hard_bounce_action_group', Settings::i()->awsses_hard_bounce_action_group ?? null, false, ['options' => $groups], null, null, null, 'awsses_hard_bounce_action_group'));
+        $form->add(new Select('awsses_hard_bounce_action_group', Settings::i()->awsses_hard_bounce_action_group ?? null, false, ['options' => $groups], null, null, null, 'awsses_hard_bounce_action_group'));
 
         if ($values = $form->values()) {
             Session::i()->log('awsses_settings_updated');

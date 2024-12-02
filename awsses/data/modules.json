@@ -1,0 +1,9 @@
+{
+    "admin": {
+        "system": {
+            "default_controller": "",
+            "protected": 0,
+            "default": 0
+        }
+    }
+}

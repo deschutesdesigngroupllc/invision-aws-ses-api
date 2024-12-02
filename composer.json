@@ -3,6 +3,6 @@
         "laravel/pint": "^1.13"
     },
     "scripts": {
-        "lint": "./vendor/bin/pint src"
+        "lint": "./vendor/bin/pint awsses"
     }
 }

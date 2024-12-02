@@ -1,8 +1,8 @@
 {
     "html": {
         "added": [
-            "admin\/logs\/log",
-            "admin\/logs\/status"
+            "admin\/logs\/messageLog",
+            "admin\/logs\/messageStatus"
         ],
         "edited": [],
         "removed": []

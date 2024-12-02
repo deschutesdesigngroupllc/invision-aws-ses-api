@@ -3,7 +3,6 @@
 namespace IPS\awsses\Manager;
 
 use Illuminate\Http\Client\ConnectionException;
-use IPS\Application;
 use IPS\Settings;
 use IPS\Text\Encrypt;
 
@@ -32,8 +31,8 @@ class Manager
      */
     public function active(): bool
     {
-        return Settings::i()->awsses_enabled
-            && License::i()->active()
+        return (Settings::i()->awsses_enabled ?? false)
+            && License::active()
             && filled($this->accessKey)
             && filled($this->secretKey)
             && filled($this->region);

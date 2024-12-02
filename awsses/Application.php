@@ -5,7 +5,7 @@ namespace IPS\awsses;
 use Illuminate\Http\Client\ConnectionException;
 use IPS\Application as SystemApplication;
 use IPS\awsses\Manager\Manager;
-use IPS\awsses\sources\Outgoing\SES;
+use IPS\awsses\Outgoing\SES;
 use IPS\Email\Outgoing\Debug;
 use IPS\Email\Outgoing\Php;
 use IPS\Email\Outgoing\SendGrid;
@@ -34,6 +34,6 @@ class Application extends SystemApplication
 
     protected function get__icon(): string
     {
-        return 'amazon fa-brands';
+        return 'aws fa-brands';
     }
 }

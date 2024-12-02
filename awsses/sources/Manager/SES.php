@@ -56,6 +56,8 @@ class SES extends Manager
 
         foreach ($emailAddresses as $emailAddress) {
             if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_NOTHING);
+
                 continue;
             }
 
@@ -122,6 +124,8 @@ class SES extends Manager
 
         foreach ($emailAddresses as $emailAddress) {
             if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logBounceAction($emailAddress, Action::AWSSES_ACTION_NOTHING, 'hard');
+
                 continue;
             }
 
@@ -188,6 +192,8 @@ class SES extends Manager
 
         foreach ($emailAddresses as $emailAddress) {
             if (blank($actions) || in_array(Action::AWSSES_ACTION_NOTHING->value, $actions)) {
+                $this->logComplaintAction($emailAddress, Action::AWSSES_ACTION_NOTHING);
+
                 continue;
             }
 

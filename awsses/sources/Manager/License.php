@@ -5,14 +5,14 @@ namespace IPS\awsses\Manager;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use IPS\Data\Store;
-use IPS\Patterns\Singleton;
 use IPS\Settings;
 use OutOfRangeException;
 
-class License extends Singleton
+class License
 {
     protected static string $baseUrl = 'https://api.lemonsqueezy.com';
 
@@ -21,7 +21,7 @@ class License extends Singleton
     /**
      * @throws ConnectionException
      */
-    public function active(): bool
+    public static function active(): bool
     {
         $licenseKey = Settings::i()->awsses_license_key;
         $instanceId = Settings::i()->awsses_license_instance_id;
@@ -36,8 +36,10 @@ class License extends Singleton
         } catch (OutOfRangeException $exception) {
         }
 
+        $licenseManager = new self;
+
         if (blank($cache) || Carbon::parse(data_get($cache, 'last_fetched_at', Carbon::now()))->addDay()->isPast()) {
-            $results = $this->validate($licenseKey, $instanceId);
+            $results = $licenseManager->validate($licenseKey, $instanceId);
 
             if ($results->successful()) {
                 Store::i()->{License::$cacheKey} = $cache = [
@@ -47,7 +49,7 @@ class License extends Singleton
             }
         }
 
-        return data_get($cache, 'results.valid', false) ?? false;
+        return data_get($cache, 'results.valid') ?? false;
     }
 
     /**
@@ -92,7 +94,7 @@ class License extends Singleton
             ]);
     }
 
-    private function factory()
+    private function factory(): Factory|PendingRequest
     {
         $factory = new Factory;
 

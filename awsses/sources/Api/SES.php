@@ -17,17 +17,17 @@ if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
 
 class SES
 {
-    public function handleIncomingRequest(string $type = 'bounce'): static
+    public static function handleIncomingRequest(string $type = 'bounce'): void
     {
+        $api = new SES;
+
         $message = Message::fromRawPostData();
 
         if (data_get($message, 'Type') === 'SubscriptionConfirmation') {
-            return $this->confirmSubscription($message);
+            $api->confirmSubscription($message);
+        } else {
+            $api->processRequest($message, $type);
         }
-
-        $this->processRequest($message, $type);
-
-        return $this;
     }
 
     protected function processRequest(Message $message, string $endpoint = 'bounce'): void
@@ -64,10 +64,10 @@ class SES
         }
     }
 
-    protected function parseBouncedEmails($message): void
+    protected function parseBouncedEmails(Message|array $message): void
     {
         $recipients = [];
-        foreach (data_get($message, 'bounce.bouncedRecipients', []) ?? [] as $recipient) {
+        foreach (data_get($message, 'bounce.bouncedRecipients') ?? [] as $recipient) {
             $recipients[] = data_get($recipient, 'emailAddress');
         }
 
@@ -87,10 +87,10 @@ class SES
         }
     }
 
-    protected function parseComplaintEmails(Message $message): void
+    protected function parseComplaintEmails(Message|array $message): void
     {
         $recipients = [];
-        foreach (data_get($message, 'complaint.complainedRecipients', []) ?? [] as $recipient) {
+        foreach (data_get($message, 'complaint.complainedRecipients') ?? [] as $recipient) {
             $recipients[] = data_get($recipient, 'emailAddress');
         }
 
@@ -98,7 +98,7 @@ class SES
         $manager->processComplaintEmailAddresses($recipients);
     }
 
-    protected function confirmSubscription($message): static
+    protected function confirmSubscription(Message|array $message): static
     {
         try {
             $manager = new SNS;

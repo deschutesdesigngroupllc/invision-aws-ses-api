@@ -1,0 +1,114 @@
+[
+    {
+        "key": "awsses_access_key",
+        "default": ""
+    },
+    {
+        "key": "awsses_complaint_action",
+        "default": "nothing"
+    },
+    {
+        "key": "awsses_complaint_action_group",
+        "default": ""
+    },
+    {
+        "key": "awsses_complaint_ignore_admins",
+        "default": ""
+    },
+    {
+        "key": "awsses_complaint_interval",
+        "default": "-1"
+    },
+    {
+        "key": "awsses_config_set_name",
+        "default": ""
+    },
+    {
+        "key": "awsses_default_verified_identity",
+        "default": ""
+    },
+    {
+        "key": "awsses_enabled",
+        "default": ""
+    },
+    {
+        "key": "awsses_hard_bounce_action",
+        "default": "nothing"
+    },
+    {
+        "key": "awsses_hard_bounce_action_group",
+        "default": ""
+    },
+    {
+        "key": "awsses_hard_bounce_ignore_admins",
+        "default": ""
+    },
+    {
+        "key": "awsses_hard_bounce_interval",
+        "default": "-1"
+    },
+    {
+        "key": "awsses_license_activation_payload",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_fetched",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_instance",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_instance_id",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_key",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_status",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_status_payload",
+        "default": ""
+    },
+    {
+        "key": "awsses_license_valid",
+        "default": ""
+    },
+    {
+        "key": "awsses_log_prune_settings",
+        "default": ""
+    },
+    {
+        "key": "awsses_region",
+        "default": ""
+    },
+    {
+        "key": "awsses_secret_key",
+        "default": ""
+    },
+    {
+        "key": "awsses_soft_bounce_action",
+        "default": "nothing"
+    },
+    {
+        "key": "awsses_soft_bounce_action_group",
+        "default": ""
+    },
+    {
+        "key": "awsses_soft_bounce_ignore_admins",
+        "default": ""
+    },
+    {
+        "key": "awsses_soft_bounce_interval",
+        "default": "-1"
+    },
+    {
+        "key": "awsses_verified_identities",
+        "default": ""
+    }
+]

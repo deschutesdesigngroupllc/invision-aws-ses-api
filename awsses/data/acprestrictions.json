@@ -1,0 +1,16 @@
+{
+    "system": {
+        "settings": {
+            "settings_manage": "settings_manage"
+        },
+        "bounces": {
+            "bounces_manage": "bounces_manage"
+        },
+        "logs": {
+            "logs_manage": "logs_manage"
+        },
+        "complaints": {
+            "complaints_manage": "complaints_manage"
+        }
+    }
+}
