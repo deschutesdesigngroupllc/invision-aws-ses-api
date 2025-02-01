@@ -60,7 +60,7 @@ class SES
                 $this->parseComplaintEmails($notification);
             }
         } catch (Exception $exception) {
-            Log::log($exception, 'awsses_process_api');
+            Log::log($exception, 'awsses');
         }
     }
 
@@ -108,7 +108,7 @@ class SES
                 'TopicArn' => data_get($message, 'TopicArn'),
             ]);
         } catch (AwsException $exception) {
-            Log::log($exception, 'awsses_confirm_subscription');
+            Log::log($exception, 'awsses');
         }
 
         return $this;

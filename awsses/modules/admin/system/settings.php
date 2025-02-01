@@ -20,6 +20,7 @@ use IPS\Helpers\Form\Stack;
 use IPS\Helpers\Form\Text;
 use IPS\Helpers\Form\YesNo;
 use IPS\Http\Url;
+use IPS\Log;
 use IPS\Member;
 use IPS\Output;
 use IPS\Session;
@@ -62,12 +63,15 @@ class settings extends Controller
             $result = $license->activate($value);
 
             if (! $result->successful()) {
+                Log::log("License key activation error: {$result->body()}", 'awsses');
+
                 throw new DomainException('The license key you provided is not valid.');
             }
 
             $data = $result->json();
 
             IPSSettings::i()->changeValues([
+                'awsses_license_key' => $value,
                 'awsses_license_instance_id' => data_get($data, 'instance.id'),
             ]);
         }));
