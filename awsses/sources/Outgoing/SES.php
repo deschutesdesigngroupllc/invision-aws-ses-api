@@ -21,6 +21,16 @@ class SES extends Email
     /**
      * @throws ConnectionException
      */
+    public static function isUsable(string $type): bool
+    {
+        $manager = new Manager;
+
+        return $manager->active();
+    }
+
+    /**
+     * @throws ConnectionException
+     */
     public function _send($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = []): void
     {
         $manager = new Manager;

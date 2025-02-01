@@ -8,6 +8,7 @@ use IPS\awsses\Manager\Manager;
 use IPS\awsses\Outgoing\SES;
 use IPS\Email\Outgoing\Debug;
 use IPS\Email\Outgoing\Php;
+use IPS\Email\Outgoing\Postmark;
 use IPS\Email\Outgoing\SendGrid;
 use IPS\Email\Outgoing\Smtp;
 
@@ -24,6 +25,7 @@ class Application extends SystemApplication
 
         if ($manager->active()) {
             class_alias(SES::class, Debug::class);
+            class_alias(SES::class, Postmark::class);
             class_alias(SES::class, SendGrid::class);
             class_alias(SES::class, Smtp::class);
             class_alias(SES::class, Php::class);

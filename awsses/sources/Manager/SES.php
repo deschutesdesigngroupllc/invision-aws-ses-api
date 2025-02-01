@@ -32,7 +32,7 @@ class SES extends Manager
     {
         parent::__construct();
 
-        $this->configSet = Settings::i()->awsses_config_set_name ?? null;
+        $this->configSet = data_get(Settings::i(), 'awsses_config_set_name');
 
         $this->client = new SesClient([
             'version' => '2010-12-01',
