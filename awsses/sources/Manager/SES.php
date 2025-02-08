@@ -10,7 +10,6 @@ use IPS\Login;
 use IPS\Member;
 use IPS\Settings;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
@@ -78,43 +77,43 @@ class _SES extends Manager
                             switch ($action) {
                                 case static::AWSSES_ACTION_MOVE_GROUP:
                                     $this->_moveToGroup($member, Settings::i()->awsses_soft_bounce_action_group);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_MOVE_GROUP, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_MOVE_GROUP);
                                     break;
 
                                 case static::AWSSES_ACTION_SET_VALIDATING:
                                     $this->_setAsValidating($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_VALIDATING, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_VALIDATING);
                                     break;
 
                                 case static::AWSSES_ACTION_SET_SPAMMER:
                                     $this->_setAsSpammer($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_SPAMMER, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_SET_SPAMMER);
                                     break;
 
                                 case static::AWSSES_ACTION_DELETE_MEMBER:
                                     $this->_deleteMember($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_DELETE_MEMBER, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_DELETE_MEMBER);
                                     break;
 
                                 case static::AWSSES_ACTION_TEMP_BAN:
                                     $this->_tempBan($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_TEMP_BAN, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_TEMP_BAN);
                                     break;
 
                                 case static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL:
                                     $this->_unsubsribeFromAdminEmails($member);
-                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL, 'soft');
+                                    $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_UNSUBSCRIBE_ADMIN_EMAIL);
                                     break;
                             }
                         }
                     } else {
-                        $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_INTERVAL, 'soft');
+                        $this->_logBounceAction($member, $emailAddress, static::AWSSES_ACTION_INTERVAL);
                     }
                 } else {
-                    $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'soft');
+                    $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING);
                 }
             } else {
-                $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING, 'soft');
+                $this->_logBounceAction(null, $emailAddress, static::AWSSES_ACTION_NOTHING);
             }
         }
     }

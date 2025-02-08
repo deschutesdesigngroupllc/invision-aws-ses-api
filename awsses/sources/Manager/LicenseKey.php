@@ -7,6 +7,11 @@ use IPS\Log;
 use IPS\Patterns\Singleton;
 use IPS\Settings;
 
+if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
+    header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
+    exit;
+}
+
 class _LicenseKey extends Singleton
 {
     public function isValid(): bool
