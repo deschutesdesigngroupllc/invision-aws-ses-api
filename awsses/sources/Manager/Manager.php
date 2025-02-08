@@ -5,6 +5,11 @@ namespace IPS\awsses\Manager;
 use IPS\Settings;
 use IPS\Text\Encrypt;
 
+if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
+    header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
+    exit;
+}
+
 class _Manager
 {
     protected ?string $accessKey;

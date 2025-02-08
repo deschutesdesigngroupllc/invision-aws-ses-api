@@ -4,12 +4,12 @@ namespace IPS\awsses\Outgoing;
 
 use Aws\Exception\AwsException;
 use IPS\awsses\Manager\LicenseKey;
-use IPS\awsses\Manager\SES;
+use IPS\awsses\Manager\SES as Manager;
+use IPS\awsses\Outgoing\Log as OutgoingLog;
 use IPS\Email;
 use IPS\Log;
 use IPS\Settings;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
@@ -17,22 +17,29 @@ if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
 
 class _SES extends Email
 {
+    public static function isUsable(string $type): bool
+    {
+        return LicenseKey::i()->isValid();
+    }
+
     public function _send($to, $cc = [], $bcc = [], $fromEmail = null, $fromName = null, $additionalHeaders = [])
     {
-        if (LicenseKey::i()->isValid()) {
-            $manager = new SES;
+        $manager = new Manager;
 
-            try {
-                $payload = $this->_composeEmailPayload($to, $cc, $bcc, $fromEmail, $fromName, $additionalHeaders, $manager->configSet);
+        if (! LicenseKey::i()->isValid()) {
+            return;
+        }
 
-                $result = $manager->client->sendEmail($payload);
+        $payload = $this->_composeEmailPayload($to, $cc, $bcc, $fromEmail, $fromName, $additionalHeaders, $manager->configSet);
 
-                \IPS\awsses\Outgoing\Log::log($payload, $result['MessageId']);
-            } catch (AwsException $exception) {
-                \IPS\awsses\Outgoing\Log::log($payload, null, preg_replace("/\n/", '<br>', $exception->getTraceAsString()), $exception->getAwsErrorMessage());
+        try {
+            $result = $manager->client->sendEmail($payload);
 
-                Log::log($exception, 'awsses');
-            }
+            OutgoingLog::log($payload, $result['MessageId']);
+        } catch (AwsException $exception) {
+            OutgoingLog::log($payload, null, preg_replace("/\n/", '<br>', $exception->getTraceAsString()), $exception->getAwsErrorMessage());
+
+            Log::log($exception, 'awsses');
         }
     }
 
@@ -40,7 +47,7 @@ class _SES extends Email
     {
         $toRecipients = array_unique(array_map('trim', explode(',', static::_parseRecipients($to, true))));
 
-        $manager = new SES;
+        $manager = new Manager;
 
         $fromName = $fromName ?? Settings::i()->board_name;
         $fromEmail = $manager->getSendingEmailAddress($fromEmail) ?? Settings::i()->email_out;

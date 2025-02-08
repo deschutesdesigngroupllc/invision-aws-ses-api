@@ -20,7 +20,6 @@ use IPS\Session;
 use IPS\Settings;
 use IPS\Text\Encrypt;
 
-/* To prevent PHP errors (extending class does not exist) revealing path */
 if (! \defined('\IPS\SUITE_UNIQUE_KEY')) {
     header((isset($_SERVER['SERVER_PROTOCOL']) ? $_SERVER['SERVER_PROTOCOL'] : 'HTTP/1.0').' 403 Forbidden');
     exit;
@@ -56,16 +55,25 @@ class _settings extends Controller
         $form->addTab('awsses_aws');
         $form->addMessage('awsses_settings_email_override_message', ' ipsMessage ipsMessage_warning ipsType_reset ipsSpacer_top');
         $form->addMessage('awsses_settings_message');
-        $form->add(new YesNo('awsses_enabled', Settings::i()->awsses_enabled, true));
-        $form->add(new Text('awsses_access_key', Settings::i()->awsses_access_key, true));
-        $form->add(new Password('awsses_secret_key', $secret, true));
+        $form->add(new YesNo('awsses_enabled', Settings::i()->awsses_enabled, true, [
+            'togglesOn' => [
+                'awsses_access_key',
+                'awsses_secret_key',
+                'awsses_region',
+                'awsses_config_set_name',
+                'awsses_verified_identities',
+                'awsses_default_verified_identity',
+            ],
+        ]));
+        $form->add(new Text('awsses_access_key', Settings::i()->awsses_access_key, true, [], null, null, null, 'awsses_access_key'));
+        $form->add(new Password('awsses_secret_key', $secret, true, [], null, null, null, 'awsses_secret_key'));
         $form->add(new Text('awsses_region', Settings::i()->awsses_region, true, [
             'placeholder' => 'us-west-2',
             '',
-        ]));
-        $form->add(new Text('awsses_config_set_name', Settings::i()->awsses_config_set_name, false));
-        $form->add(new Stack('awsses_verified_identities', explode(',', Settings::i()->awsses_verified_identities), true, ['stackFieldType' => VerifiedIdentity::class]));
-        $form->add(new Email('awsses_default_verified_identity', Settings::i()->awsses_default_verified_identity, true));
+        ], null, null, null, 'awsses_region'));
+        $form->add(new Text('awsses_config_set_name', Settings::i()->awsses_config_set_name, false, [], null, null, null, 'awsses_config_set_name'));
+        $form->add(new Stack('awsses_verified_identities', explode(',', Settings::i()->awsses_verified_identities), true, ['stackFieldType' => VerifiedIdentity::class], null, null, null, 'awsses_verified_identities'));
+        $form->add(new Email('awsses_default_verified_identity', Settings::i()->awsses_default_verified_identity, true, [], null, null, null, 'awsses_default_verified_identity'));
 
         $form->addTab('awsses_debug');
         $form->addMessage('awsses_license_data_message');
