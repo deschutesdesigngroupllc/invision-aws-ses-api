@@ -1,6 +1,6 @@
 <?php
 
-namespace IPS\tasks;
+namespace IPS\awsses\tasks;
 
 use DateInvalidOperationException;
 use IPS\awsses\Bounce\Log as BounceLog;
